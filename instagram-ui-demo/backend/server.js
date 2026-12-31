@@ -9,10 +9,10 @@ const configuredOrigins = process.env.FRONTEND_ORIGINS
   : ["http://localhost:5173", "http://127.0.0.1:5173"];
 
 app.use(cors({
-  origin: configuredOrigins
+  origin: "YOUR_FRONTEND_RENDER_URL"
 }));
 
-app.use(express.json({ limit: "10kb" }));
+app.use(express.json());
 
 app.get("/health", (req, res) => {
   res.status(200).json({
