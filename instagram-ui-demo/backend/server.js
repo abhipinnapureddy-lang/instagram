@@ -1,102 +1,44 @@
-
 const express = require("express");
 const cors = require("cors");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-const configuredOrigins = process.env.FRONTEND_ORIGINS
-  ? process.env.FRONTEND_ORIGINS.split(",").map(origin => origin.trim())
-  : ["http://localhost:5173", "http://127.0.0.1:5173"];
 
-app.use(cors({
-  origin: "YOUR_FRONTEND_RENDER_URL"
-}));
-
-app.use(express.json());
+// This demo API handles no passwords, real account identifiers, or OTPs.
+app.use(cors());
+app.use(express.json({ limit: "10kb" }));
 
 app.get("/health", (req, res) => {
-  res.status(200).json({
-    success: true,
-    status: "healthy"
-  });
+  res.status(200).json({ success: true, service: "AuthLab demo API", status: "healthy" });
 });
 
-app.post("/api/demo-login", (req, res) => {
-  const { username, syntheticTestPassword, source } = req.body;
-  const normalizedUsername = typeof username === "string" ? username.trim() : "";
-  const normalizedSyntheticPassword =
-    typeof syntheticTestPassword === "string" ? syntheticTestPassword : "";
-
-  console.log("[SCREEN 1] Received synthetic test data:", {
-    username: normalizedUsername,
-    syntheticTestPassword: normalizedSyntheticPassword,
-    source: typeof source === "string" ? source : ""
-  });
-
-  if (
-    normalizedUsername.length === 0 ||
-    normalizedSyntheticPassword.length === 0 ||
-    source !== "login_screen"
-  ) {
-    return res.status(400).json({
-      success: false,
-      message: "Enter a synthetic test username and password."
-    });
+app.post("/api/demo-start", (req, res) => {
+  const demoName = typeof req.body?.demoName === "string" ? req.body.demoName.trim() : "";
+  if (!demoName || demoName.length > 40) {
+    return res.status(400).json({ success: false, message: "Enter a synthetic demo name (1–40 characters)." });
   }
 
-  return res.status(200).json({
-    success: true,
-    message: "Demo login accepted."
-  });
+  console.log("[AuthLab] Demo flow started for a synthetic display name.");
+  return res.status(200).json({ success: true, message: "Demo flow started." });
 });
 
-app.post("/api/demo-verify", (req, res) => {
-  const { source, testLabel } = req.body;
-  const normalizedTestLabel =
-    typeof testLabel === "string" ? testLabel.trim() : "";
-
-  console.log("[SCREEN 2] Received submitted data:");
-  console.log({
-    source: typeof source === "string" ? source : "",
-    testLabel: normalizedTestLabel
-  });
-
-  if (
-    source !== "verification_screen" ||
-    normalizedTestLabel.length === 0
-  ) {
-    return res.status(400).json({
-      success: false,
-      message: "Enter a synthetic test label."
-    });
+app.post("/api/demo-complete", (req, res) => {
+  if (req.body?.completed !== true) {
+    return res.status(400).json({ success: false, message: "Invalid demo completion request." });
   }
 
-  return res.status(200).json({
-    success: true,
-    message: "Synthetic demo verification successful!"
-  });
+  console.log("[AuthLab] Demo flow completed. No credentials or verification codes were received.");
+  return res.status(200).json({ success: true, message: "AuthLab simulation completed successfully!" });
 });
 
 app.use((error, req, res, next) => {
   if (error instanceof SyntaxError && "body" in error) {
-    console.log(`[${req.method} ${req.path}] invalid JSON body`);
-    return res.status(400).json({
-      success: false,
-      message: "Request body must contain valid JSON."
-    });
+    return res.status(400).json({ success: false, message: "Request body must contain valid JSON." });
   }
-
-  return next(error);
-});
-
-app.use((error, req, res, next) => {
-  console.error("[SERVER ERROR]", error.message);
-  res.status(500).json({
-    success: false,
-    message: "An unexpected server error occurred."
-  });
+  console.error("[AuthLab server error]", error.message);
+  return res.status(500).json({ success: false, message: "An unexpected server error occurred." });
 });
 
 app.listen(PORT, "0.0.0.0", () => {
-  console.log(`Demo backend running on port ${PORT}`);
+  console.log(`AuthLab demo API running on port ${PORT}`);
 });
