@@ -1,182 +1,83 @@
-
 import { useState } from "react";
 import "./App.css";
 import Verification from "./Verification";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "");
 
-function InstagramLogo() {
-  return (
-    <svg viewBox="0 0 100 100" className="insta-logo">
-      <defs>
-        <linearGradient
-          id="instagramGradient"
-          x1="0%" y1="100%"
-          x2="100%" y2="0%"
-        >
-          <stop offset="0%" stopColor="#FFD600" />
-          <stop offset="35%" stopColor="#FF0069" />
-          <stop offset="70%" stopColor="#D300C5" />
-          <stop offset="100%" stopColor="#7638FA" />
-        </linearGradient>
-      </defs>
-
-      <rect
-        x="8" y="8" width="84" height="84"
-        rx="25"
-        fill="none"
-        stroke="url(#instagramGradient)"
-        strokeWidth="9"
-      />
-
-      <circle
-        cx="50" cy="50" r="19"
-        fill="none"
-        stroke="url(#instagramGradient)"
-        strokeWidth="9"
-      />
-
-      <circle cx="76" cy="25" r="5" fill="#D300C5" />
-    </svg>
-  );
+function AuthLabMark() {
+  return <div className="authlab-mark" aria-hidden="true">A</div>;
 }
 
-function App() {
-  const [username, setUsername] = useState("");
-  const [syntheticTestPassword, setSyntheticTestPassword] = useState("");
+export default function App() {
+  const [demoName, setDemoName] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState(1);
 
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setLoading(true);
+    setMessage("");
 
-async function handleSubmit(e) {
-  e.preventDefault();
-
-  setLoading(true);
-  setMessage("");
-
-  if (!API_BASE_URL) {
-    setMessage("The backend URL is not configured.");
-    setLoading(false);
-    return;
-  }
-
-  console.log("[demo-login] submitting synthetic login form");
-
-  try {
-    const response = await fetch(
-    `${API_BASE_URL}/api/demo-login`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          username,
-          syntheticTestPassword,
-          source: "login_screen"
-        })
-      }
-    );
-
-    const data = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-      throw new Error(data.message || "Unable to submit demo login.");
+    if (!API_BASE_URL) {
+      setMessage("Backend URL is not configured. Set VITE_API_BASE_URL in the frontend environment.");
+      setLoading(false);
+      return;
     }
 
-    setSyntheticTestPassword("");
-    setMessage(data.message);
-    setStep(2);
-
-  } catch (error) {
-    console.error("[demo-login] request failed", error);
-    setMessage(error instanceof Error ? error.message : "Unable to connect to server.");
-  } finally {
-    setLoading(false);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/demo-start`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ demoName: demoName.trim() })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || "Could not start the simulation.");
+      setStep(2);
+    } catch (error) {
+      console.error("[AuthLab] API request failed:", error);
+      setMessage(error instanceof Error ? error.message : "Unable to connect to the demo server.");
+    } finally {
+      setLoading(false);
+    }
   }
-}
 
-
-  // SECOND SCREEN
   if (step === 2) {
-    return (
-      <Verification
-        username={username}
-        onBack={() => setStep(1)}
-      />
-    );
+    return <Verification demoName={demoName} onBack={() => setStep(1)} />;
   }
 
-  // FIRST SCREEN
   return (
     <main className="page">
-
-      <div className="language">
-        English (UK)
-      </div>
-
+      <div className="language">AUTHLAB · LEARNING SANDBOX</div>
       <div className="logo-area">
-        <InstagramLogo />
+        <AuthLabMark />
+        <p className="demo-label">INDEPENDENT AUTHENTICATION DEMO</p>
       </div>
 
       <section className="login-area">
-
+        <h1 className="auth-title">Explore a sign-in flow</h1>
+        <p className="auth-copy">Use a made-up display name to walk through this UI demonstration.</p>
+        <div className="demo-notice">Demo only. Never enter a real password, account name, or verification code.</div>
         <form onSubmit={handleSubmit}>
-
           <input
             type="text"
-            placeholder="username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            required
-          />
-
-          <input
-            type="password"
-            placeholder="password"
-            value={syntheticTestPassword}
-            onChange={(e) => setSyntheticTestPassword(e.target.value)}
+            placeholder="Synthetic demo name"
+            value={demoName}
+            onChange={e => setDemoName(e.target.value)}
+            maxLength={40}
             required
             autoComplete="off"
-            name="syntheticTestPassword"
           />
-
-          <button
-            className="login-button"
-            type="submit"
-            disabled={loading}
-          >
-            {loading ? "Connecting..." : "Continue"}
+          <button className="login-button" type="submit" disabled={loading}>
+            {loading ? "Starting..." : "Start demo"}
           </button>
-
         </form>
-
-        <p className="forgot">Forgot password?</p>
-
-        {message && (
-          <p className="message">{message}</p>
-        )}
-
+        {message && <p className="message" role="alert">{message}</p>}
       </section>
 
       <section className="bottom-area">
-        <button
-          className="create-button"
-          type="button"
-          onClick={() => setMessage("Please use the account already created.")}
-        >
-          Create account
-        </button>
-
-        <div className="meta">
-          <span className="meta-symbol">∞</span>
-          Meta
-        </div>
+        <p className="footer-note">AuthLab is an independent educational project and is not affiliated with any social platform.</p>
       </section>
-
     </main>
   );
 }
-
-export default App;
